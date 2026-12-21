@@ -87,7 +87,7 @@ export function SettingsDialog({ preferences, accounts, onChange, onClose, onAdd
       setDeleteError(messageOf(err))
     } finally { setDeleting(null) }
   }
-  return <Dialog label="设置" onClose={onClose} className="flex max-h-[min(88vh,780px)] w-[min(94vw,540px)] flex-col overflow-hidden rounded-panel bg-white shadow-glass-high">
+  return <Dialog label="设置" onClose={onClose} className="flex max-h-[min(88dvh,780px)] w-full max-w-[540px] flex-col overflow-hidden rounded-panel bg-white shadow-glass-high">
       <header className="flex shrink-0 items-center justify-between border-b border-black/5 px-7 py-6"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-pine/40">Preferences</p><h2 className="font-serif text-3xl">设置</h2></div><button onClick={onClose} className="icon-button" aria-label="关闭设置"><X size={19} /></button></header>
       <div className="flex-1 overflow-y-auto px-7 py-2">
         <SettingsSection icon={<Bell size={14} />} title="通知">

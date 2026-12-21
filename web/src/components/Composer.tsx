@@ -333,7 +333,7 @@ export function Composer({ accounts, replyTo, mode = 'reply', sourceAttachments 
   }
   const shownFiles = files.filter(item => !item.removed)
   const blocked = failedChosen(shownFiles)
-  return <Dialog label="新邮件" onClose={onClose} className="flex h-[min(92vh,760px)] w-[min(94vw,760px)] flex-col overflow-hidden rounded-panel bg-white shadow-glass-high">
+  return <Dialog label="新邮件" onClose={onClose} className="flex h-[min(92dvh,760px)] w-full max-w-[760px] flex-col overflow-hidden rounded-panel bg-white shadow-glass-high">
     <header className="flex items-center justify-between border-b border-black/5 px-5 py-4"><div><h2 className="font-serif text-2xl">{initialDraft ? '编辑草稿' : !replyTo ? '新邮件' : mode === 'forward' ? '转发' : mode === 'replyAll' ? '全部回复' : '回复'}</h2><p className="text-[10px] text-black/35">{status}</p></div><button onClick={onClose} aria-label="关闭" className="icon-button"><X size={19} /></button></header>
     <div className="flex-1 overflow-y-auto p-5">
       {readOnly && <p role="note" className="mb-3 rounded-card bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">这封草稿来自邮箱服务商的草稿箱，带有附件或正文过大，网页版无法完整保存。请在原来的邮件客户端里编辑或发送；这里只能查看。</p>}

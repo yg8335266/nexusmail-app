@@ -78,7 +78,7 @@ export function FlipWorkspace({ front, back }: FlipWorkspaceProps) {
     // A div, not main: MailboxApp's reading pane is the document's one <main>
     // landmark, and shadowing it breaks every consumer that queries it.
     <div
-      className="app-stage flip-viewport relative isolate h-[100dvh] overflow-hidden p-0 text-ink md:p-2"
+      className="app-stage flip-viewport relative isolate h-[100dvh] w-full max-w-full overflow-hidden p-0 text-ink md:p-2"
     >
       <div aria-hidden className="pointer-events-none absolute -left-16 -top-24 hidden h-[26rem] w-[26rem] rounded-full bg-sage/70 blur-[110px] md:block" />
       <div aria-hidden className="pointer-events-none absolute -bottom-28 -right-20 hidden h-[30rem] w-[30rem] rounded-full bg-coral/20 blur-[120px] md:block" />

@@ -61,7 +61,7 @@ export function CreateMailboxDialog({ domains, onClose, onCreate }: CreateMailbo
   }
 
   return (
-    <Dialog label="新建临时邮箱" onClose={onClose} className="max-h-[92vh] w-[min(94vw,28rem)] overflow-y-auto rounded-panel border border-black/10 bg-white p-6 shadow-glass-high">
+    <Dialog label="新建临时邮箱" onClose={onClose} className="max-h-[92dvh] w-full max-w-[28rem] overflow-y-auto rounded-panel border border-black/10 bg-white p-6 shadow-glass-high">
         <div className="flex items-center justify-between border-b border-black/5 pb-4">
           <h2 className="font-serif text-xl font-bold text-ink">新建临时邮箱</h2>
           <button

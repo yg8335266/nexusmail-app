@@ -52,7 +52,7 @@ export function AddDomainDialog({ onClose, onAdd, onFetchDNS }: AddDomainDialogP
 
   const title = createdDomain ? '配置域名 DNS 记录' : '添加入站域名'
   return (
-    <Dialog label={title} onClose={onClose} className="max-h-[92vh] w-[min(94vw,32rem)] overflow-y-auto rounded-panel border border-black/10 bg-white p-6 shadow-glass-high">
+    <Dialog label={title} onClose={onClose} className="max-h-[92dvh] w-full max-w-[32rem] overflow-y-auto rounded-panel border border-black/10 bg-white p-6 shadow-glass-high">
         <div className="flex items-center justify-between border-b border-black/5 pb-4">
           <h2 className="font-serif text-xl font-bold text-ink">
             {title}

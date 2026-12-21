@@ -17,7 +17,7 @@
      scrollIntoView centred rows against the viewport as well as the list. Clipping
      the root removes all three at once; overscroll-behaviour also stops the
      elastic bounce that reach the stage on trackpad overshoot. */
-  html, body { height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  html, body { width: 100%; max-width: 100%; height: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; touch-action: manipulation; }
   /* The body colour is the middle stop of .app-stage, not the old flat paper:
      overscroll and the area behind a short viewport would otherwise show a seam
      where the gradient ends. */
@@ -36,6 +36,8 @@
      diagonal base ramp, so the margin reads as lit depth rather than dead space.
      Percent-positioned stops keep the pools in the corners at any window size. */
   .app-stage {
+    width: 100%;
+    max-width: 100%;
     background-color: #f4f1e8;
     background-image:
       radial-gradient(78% 62% at 6% -4%, rgba(220,231,220,.85) 0%, rgba(220,231,220,0) 62%),
@@ -67,7 +69,9 @@
   .button-secondary { @apply inline-flex items-center gap-2 rounded-2xl border border-black/10 bg-white px-4 py-2 text-xs font-semibold shadow-lift-1 transition hover:-translate-y-px hover:bg-paper hover:shadow-lift-2; }
   .icon-button { @apply inline-grid h-9 w-9 place-items-center rounded-2xl text-black/45 transition hover:bg-sage hover:text-pine; }
   .modal-backdrop {
-    @apply fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-pine/25 p-3 backdrop-blur-md;
+    @apply fixed inset-0 z-50 grid place-items-center overflow-y-auto overflow-x-hidden bg-pine/25 p-3 backdrop-blur-md;
+    width: 100%;
+    max-width: 100%;
     padding-top: max(0.75rem, env(safe-area-inset-top));
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     padding-left: max(0.75rem, env(safe-area-inset-left));
@@ -185,11 +189,43 @@
 }
 
 /* iOS Safari auto-zooms the viewport whenever a focused form control renders
-   below 16px. Enforce 16px on small viewports to keep PWA / Safari steady. */
-@media (max-width: 767px) {
+   below 16px, and 3D preserve-3d flips expand the layout viewport in iOS 16.1
+   standalone PWAs. Enforce 16px controls and switch to a flat crossfade below lg. */
+@media (max-width: 767px), (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
   textarea,
   select {
     font-size: 16px !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .flip-viewport {
+    perspective: none;
+    overflow: hidden;
+    contain: layout size;
+  }
+  .flip-card {
+    transform-style: flat;
+  }
+  .flip-face--back {
+    transform: none;
+  }
+  .flip-card[data-state="to-gateway"],
+  .flip-card[data-state="to-mail"] {
+    animation: flip-settle-mobile 180ms ease both;
+  }
+  @keyframes flip-settle-mobile {
+    from { opacity: 0.92; }
+    to { opacity: 1; }
+  }
+  .flip-face {
+    transition: opacity 160ms ease;
+  }
+  .flip-card[data-state="mail"] .flip-face--back,
+  .flip-card[data-state="to-mail"] .flip-face--back,
+  .flip-card[data-state="gateway"] .flip-face--front,
+  .flip-card[data-state="to-gateway"] .flip-face--front {
+    opacity: 0;
   }
 }

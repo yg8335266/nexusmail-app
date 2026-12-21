@@ -42,6 +42,9 @@ func (s *Server) mountSPA(router *gin.Engine) {
 				if strings.HasPrefix(path, "assets/") {
 					c.Header("Cache-Control", "public, max-age=31536000, immutable")
 				}
+				if strings.HasSuffix(path, ".webmanifest") {
+					c.Header("Content-Type", "application/manifest+json; charset=utf-8")
+				}
 				files.ServeHTTP(c.Writer, c.Request)
 				return
 			}
