@@ -1,182 +1,100 @@
-<p align="center">
-  <a href="https://nexusmail.cn"><img src="https://nexusmail.cn/img/icon.png" width="88" height="88" alt="NexusMail"></a>
-</p>
+# NexusMail（Web / Docker 精简版）
 
-<h1 align="center">NexusMail</h1>
+> 本仓库 Fork 自 [Aho1ic/nexusmail-app](https://github.com/Aho1ic/nexusmail-app)（基线 commit `ef2c372`），已精简为**纯自托管 Web / Docker 服务端**，移除了与网页端部署无关的原生 Apple 端代码与文档。
 
-<p align="center">
-  <b>一个收件箱，管理全部邮箱。</b><br>
-  面向 iPhone、iPad 与 Mac 的原生邮件客户端，以及可自行部署的 Docker 版本。
-</p>
-
-<p align="center">
-  <a href="https://nexusmail.cn/tf"><img src="https://img.shields.io/badge/TestFlight-%E5%85%AC%E6%B5%8B%E4%B8%AD-0A84FF?logo=apple&logoColor=white" alt="TestFlight 公测中"></a>
-  <img src="https://img.shields.io/badge/iOS-18%2B-111111?logo=apple" alt="iOS 18+">
-  <img src="https://img.shields.io/badge/macOS-15%2B-111111?logo=apple" alt="macOS 15+">
-  <a href="https://github.com/Aho1ic/nexusmail-app/pkgs/container/nexusmail-app"><img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker amd64 | arm64"></a>
+<p>
+  <a href="https://github.com/yg8335266/nexusmail-app/pkgs/container/nexusmail-app"><img src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker amd64 | arm64"></a>
   <a href="LICENSE.md"><img src="https://img.shields.io/badge/License-FSL--1.1--ALv2-6A5CF5" alt="FSL-1.1-ALv2"></a>
-  <a href="https://linux.do"><img src="https://img.shields.io/badge/LINUX%20DO-%E7%A4%BE%E5%8C%BA-F5B400" alt="LINUX DO"></a>
 </p>
 
-<p align="center"><b>简体中文</b> · <a href="README.en.md">English</a></p>
+**简体中文** · [English](README.en.md)
 
-<p align="center">
-  <a href="https://nexusmail.cn"><img src="https://nexusmail.cn/img/readme-hero.webp" alt="NexusMail：一个收件箱，管理全部邮箱"></a>
-</p>
+## 相比上游的改动
 
-<p align="center">
-  <a href="#功能亮点">功能亮点</a> ·
-  <a href="#获取-app">获取 App</a> ·
-  <a href="#docker-版">Docker 版</a> ·
-  <a href="#仓库内容">仓库内容</a> ·
-  <a href="#许可证">许可证</a> ·
-  <a href="#交流群">交流群</a>
-</p>
+### 功能改进
+- **编辑已添加的邮箱**：新增 `PATCH /api/v1/accounts/:id`，在「设置 → 账户」内可直接修改显示名称，以及为授权码/密码类邮箱更换凭据（留空保持不变；更换后自动重启该账户同步）。
+- **PWA 与 iOS 16+ 适配**：
+  - 新增 `web/public/manifest.webmanifest`，后端为 `.webmanifest` 返回 `application/manifest+json; charset=utf-8`。
+  - 新增纯白底无透明通道的 `web/public/apple-touch-icon.png`（192×192），消除 iOS 添加到主屏幕时的图标黑边。
+  - 适配 `viewport-fit=cover`、`100dvh` 动态视口、安全区内边距、弹窗滚动与移动端 `16px` 输入框（防止 iOS 聚焦放大）。
+  - 移动端（`< 1024px`）切换临时邮箱网关改用轻量淡入淡出过渡，避免 iOS 16.1 下 3D `preserve-3d` 翻转撑大视口；桌面端保留原有 3D 翻转。
 
----
+### 精简内容
+已移除以下与 Web / Docker 自托管无关的目录及任务：
+- `apple/`、`audit/`、`mobilebridge/`、`scripts/`（原生 iOS/macOS 代码、审计摘录与 `gomobile` 桥接脚本）
+- `api/`（上游多端 OpenAPI 文档）
+- `docs/specs/`（设计草稿）
+- `.github/workflows/ci.yml` 中的 `swift` 构建任务
 
-## 功能亮点
+## 功能概览
 
-统一管理 QQ、网易 163 / 126、Gmail、Outlook、iCloud、Yahoo 与任意 IMAP 邮箱。收发信由设备直连邮件服务商，邮件不经过 NexusMail 服务器。
+单个 Go 进程即可运行的自托管邮件服务（内置 React 前端与 SQLite FTS5 数据库）：
 
-### 01 · 邮件验证码，跨设备自动填充
+- **统一收件箱**：管理 QQ、网易 163 / 126、Gmail、Outlook / Hotmail、iCloud、Yahoo、AOL 等邮箱，支持配色、标签、发件人折叠、搜索、草稿与 SMTP 发信队列。
+- **凭据加密**：邮箱授权码、OAuth Token 与 Client Secret 使用主密钥 `NEXUSMAIL_MASTER_KEY` 加密保存。
+- **隐私保护**：默认拦截远程图片与追踪像素，可按需放行。
+- **临时邮箱网关（可选）**：内置临时邮箱与域名池，支持通过 Cloudflare Email Worker（HMAC 签名）或 LMTP 接收来信。
+- **一键翻译（可选）**：通过 `NEXUSMAIL_TRANSLATE_URL` 对接符合 `POST {"text","target_lang"} → {"text"}` 契约的 HTTP 翻译服务。
 
-<img src="https://nexusmail.cn/img/readme-relay.webp" alt="验证码跨设备自动填充">
+## 快速部署（Docker）
 
-验证码邮件到达后，iPhone 键盘上方与 Mac 输入框下方同步提供填充建议，体验与短信验证码一致。通知内支持一键复制，也可设置为自动写入剪贴板。首次使用需在系统设置的“自动填充与密码”中启用 NexusMail。
+### 使用预构建镜像（推荐）
 
-### 02 · 基于 APNs 的离线推送
-
-<img src="https://nexusmail.cn/img/readme-push.webp" alt="基于 APNs 的离线推送">
-
-无需常驻后台。App 退出后，新邮件仍通过 Apple 推送服务实时送达，验证码可在通知中直接复制；Mac 端驻留菜单栏持续收信。后台提醒按邮箱启用，推送仅包含新邮件信号，通知正文由设备直接从邮箱获取。
-
-### 03 · 同一 Apple 账户，多设备同步
-
-<img src="https://nexusmail.cn/img/readme-sync.webp" alt="iCloud 多设备同步">
-
-邮箱账户、授权凭据、偏好设置与临时邮箱在同一 Apple 账户下的设备间自动同步，新设备无需重新添加邮箱。同步经 iCloud 钥匙串端到端加密完成，NexusMail 服务器不参与；需在各设备上分别开启。
-
-### 04 · 官方临时邮箱
-
-<img src="https://nexusmail.cn/img/readme-temp.webp" alt="官方临时邮箱">
-
-一键生成一次性收件地址，用于注册与验证场景。灵动岛实时显示剩余时间与最新验证码，到期后数据自动清除。
-
-### 05 · 远程内容默认拦截
-
-<img src="https://nexusmail.cn/img/readme-privacy.webp" alt="远程内容默认拦截">
-
-远程图片与追踪像素默认不加载，发件方无法获取你的 IP 地址与阅读时间，可按单封邮件或按发件人授权加载。授权码保存于系统钥匙串；翻译与摘要优先在设备端完成，自定义模型 API 由设备直连；不含广告，不集成第三方统计 SDK。
-
-### 06 · SwiftUI 原生 · 液态玻璃
-
-<img src="https://nexusmail.cn/img/readme-native.webp" alt="SwiftUI 原生界面">
-
-三端均为 SwiftUI 原生应用，在 iOS 26 与 macOS 26 上采用系统液态玻璃设计语言，完整适配深色模式。
-
-### 效率工具
-
-| 功能 | 说明 |
-| --- | --- |
-| 统一收件箱 | 多账户聚合，支持分组、配色与发件人聚合 |
-| AI 翻译 / 摘要 | 默认使用系统翻译，离线可用；长邮件生成要点并提取待办；支持自定义模型 API |
-| 撤销发送 · 定时发送 | 可配置的撤回窗口（默认 5 秒）；指定时间投递 |
-| 稍后提醒 | 暂时移出收件箱，到期以未读状态返回 |
-| 待回复 · 跟进提醒 | 筛选直接发给你、尚未回复的个人来信；已发邮件无回复时提醒 |
-| 菜单栏常驻 | Mac 关闭窗口后持续收信，Dock 显示未读数 |
-| 草稿跨设备 | 草稿保存至邮箱草稿夹，任意设备继续编辑 |
-
-## 获取 App
-
-| 平台 | 系统要求 | 获取方式 |
-| --- | --- | --- |
-| iPhone · iPad | iOS 18 及以上 | [TestFlight 公测](https://nexusmail.cn/tf)，免费 |
-| Mac | macOS 15 及以上 | 与 iOS 共用 [公测链接](https://nexusmail.cn/tf) |
-| Docker | Linux `amd64` / `arm64` | `ghcr.io/aho1ic/nexusmail-app`，见下文 |
-
-先在 App Store 安装 TestFlight，再打开 <https://nexusmail.cn/tf> 接受邀请并安装。官网：<https://nexusmail.cn>
-
-## Docker 版
-
-<img src="https://nexusmail.cn/img/readme-docker.webp" alt="Docker 自托管版本">
-
-完整的自托管邮件服务，单个 Go 进程即可运行：
-
-- **网页客户端**：统一收件箱、阅读、写信与搜索
-- **邮件同步**：IMAP 实时同步、全文检索、远端草稿、SMTP 发信队列
-- **API**：REST / WebSocket，契约见 [`api/`](api/)
-- **临时邮箱网关**：内置，收信可用 Cloudflare Email Worker 或 LMTP
-- **凭据安全**：邮箱凭据经主密钥 AES-256-GCM 加密后入库，主密钥本身不入库
-
-### 快速开始
+镜像由本仓库 [GitHub Actions](.github/workflows/release-image.yml) 自动构建（`linux/amd64`、`linux/arm64`）：
 
 ```sh
-git clone https://github.com/Aho1ic/nexusmail-app.git && cd nexusmail-app
+git clone https://github.com/yg8335266/nexusmail-app.git && cd nexusmail-app
 cp .env.example .env
-openssl rand -base64 32        # 填入 .env 的 NEXUSMAIL_MASTER_KEY
-# 再将 NEXUSMAIL_API_KEY 设为至少 32 个字符的随机串
-docker compose up --build
 ```
 
-打开 `http://localhost:13737`，使用 API Key 登录。
+编辑 `.env`（建议设置 `chmod 600 .env`）：
+- `NEXUSMAIL_IMAGE=ghcr.io/yg8335266/nexusmail-app:latest`
+- `NEXUSMAIL_API_KEY`：至少 32 位随机字符（可用 `openssl rand -hex 24` 生成），用于登录网页端
+- `NEXUSMAIL_MASTER_KEY`：用 `openssl rand -base64 32` 生成（**修改会导致已保存的邮箱凭据无法解密**）
+- `NEXUSMAIL_PUBLIC_URL`：公网 HTTPS 地址（如 `https://mail.example.com`）
+- `NEXUSMAIL_TRUSTED_PROXIES`：前置反向代理地址（如 Caddy/Nginx 在本机时设为 `127.0.0.1,::1`）
 
-使用预构建镜像（`linux/amd64`、`linux/arm64`）：在 `.env` 中加入 `NEXUSMAIL_IMAGE=ghcr.io/aho1ic/nexusmail-app:latest`，并将最后一步改为
+启动服务：
 
 ```sh
 docker compose pull && docker compose up -d --no-build
 ```
 
-镜像由本仓库的 [GitHub Actions](.github/workflows/release-image.yml) 在 `VERSION` 变化时从源码构建；需要固定版本时，将 `latest` 换成版本号。
+默认仅监听 `127.0.0.1:13737`，生产环境请前置 HTTPS 反向代理（如 Caddy、Nginx）。
 
-### 配置要点
-
-- **OAuth**：Gmail、Outlook 需在服务商控制台注册自己的 OAuth 客户端，填入 `.env` 或页面中的“设置 → OAuth”。QQ、163、126、iCloud 使用服务商生成的客户端授权码或 App 专用密码，而非网页登录密码。详见 [邮箱授权说明](docs/provider-authorization.md)。
-- **生产部署**：将 `NEXUSMAIL_PUBLIC_URL` 设为最终的 HTTPS 地址。所有密钥均支持 `_FILE` 变体（如 `NEXUSMAIL_MASTER_KEY_FILE`）。位于反向代理之后时，将代理地址填入 `NEXUSMAIL_TRUSTED_PROXIES`；直接暴露端口时留空。
-- **临时邮箱收信**：Cloudflare Email Worker（[`deploy/cloudflare/`](deploy/cloudflare/README.md)）或 LMTP，变量见 `.env.example`。
-- **数据**：全部位于 `/data` 卷，请纳入加密备份。
-
-## 仓库内容
-
-本仓库包含 **Docker 版的完整源码**，以及 **iPhone / Mac App 中与邮箱和隐私相关的代码**，用于核实 App 如何处理你的凭据、向哪里发送数据。App 界面层与 NexusMail 官方服务（官方账号、订阅、官方临时邮箱、后台提醒、AI）不在本仓库；界面层中处理凭据的文件以只读摘录形式放在 [`audit/`](audit/README.md)。
-
-| 目录 | 内容 |
-| --- | --- |
-| `mobilebridge/` | App 通过 gomobile 调用的 Go 邮件引擎（IMAP、SMTP、OAuth） |
-| `apple/Packages/NexusMailEngine` | App 调用上述引擎的封装层 |
-| `apple/Packages/NexusNetworking` | 发往官方服务器的全部请求 |
-| `apple/Packages/NexusPersistence` | 本机数据库 |
-| `apple/Packages/NexusSync` | 跨设备同步 |
-| `apple/Packages/NexusDiagnostics` | 统计数据白名单与日志脱敏 |
-| `apple/**/PrivacyInfo.xcprivacy`、`*.entitlements` | 各 App 与扩展的隐私清单和系统权限 |
-| `audit/` | 界面层摘录：钥匙串凭据、同步、推送 |
-| `api/` | 自托管服务端与官方服务的接口契约（OpenAPI） |
+### 从源码构建
 
 ```sh
-go test -tags sqlite_fts5 ./...                            # 服务端与邮件引擎（Go 1.26，需要 CGO）
-cd web && npm ci && npm test                               # 网页客户端（Node 22–24）
-TARGETS=macos bash scripts/build-apple-mailcore.sh         # 用 gomobile 构建引擎 XCFramework（macOS、Xcode）
-swift test --package-path apple/Packages/NexusNetworking   # 各 Swift 包均可单独测试
+docker compose up -d --build
 ```
 
-iOS 没有可复现构建，因此这份源码无法证明 App Store 上的安装包由它构建；它回答的是 App 如何使用你的凭据、向哪里发送数据。
+## 常用配置
 
-## 许可证
+- **邮箱授权 / OAuth**：QQ、163、126、iCloud、Yahoo、AOL 使用客户端授权码或 App 专用密码；Gmail、Outlook 需配置自己的 OAuth 客户端（可在网页端「设置 → OAuth」直接填写生效）。详见 [docs/provider-authorization.md](docs/provider-authorization.md)。
+- **临时邮箱入站（Cloudflare Email Worker）**：在 `.env` 配置至少 32 位的 `NEXUSMAIL_INBOUND_SECRET`，在 Cloudflare 部署 [deploy/cloudflare/email-worker.js](deploy/cloudflare/email-worker.js)（配置 `NEXUSMAIL_URL` 与 `NEXUSMAIL_INBOUND_SECRET`）并开启域名的 Email Routing Catch-all 指向该 Worker。详见 [deploy/cloudflare/README.md](deploy/cloudflare/README.md)。
+- **数据备份**：所有持久化数据位于 `/data` Docker 卷（含 `mail.db` 与 `blobs/`），请连同 `.env` 一并备份。
 
-[FSL-1.1-ALv2](LICENSE.md)（Functional Source License）：可以阅读、审计、修改、自行部署和使用（包括自托管服务端），唯一禁止的是用于与 NexusMail 竞争的产品或服务。每个版本发布满两年后自动转为 Apache-2.0。这是“源码公开”，不是 OSI 认可的开源许可证。“NexusMail”名称与图标不在授权范围内。
+## 目录结构
 
-## 反馈与贡献
+| 目录 / 文件 | 说明 |
+| --- | --- |
+| `cmd/server/` | 服务端入口 |
+| `internal/` | 邮件引擎、IMAP/SMTP/OAuth、存储、网关与 HTTP API |
+| `migrations/` | SQLite 数据库迁移脚本 |
+| `web/` | React + Vite 前端与 PWA 资源 |
+| `deploy/cloudflare/` | 可选 Cloudflare Email Worker 脚本 |
+| `docs/` | 邮箱授权说明与运维手册 |
+| `Dockerfile` / `docker-compose.yml` | 容器构建与编排 |
 
-- **问题与建议**：提交 issue；App 界面问题同样欢迎，修复在内部完成。**请勿粘贴邮件内容、邮箱地址或任何令牌。**
-- **安全问题**：请勿提交公开 issue，见 [SECURITY.md](SECURITY.md)。
-- **贡献代码**：见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+## 本地开发与测试
 
-## 交流群
+```sh
+go test -tags sqlite_fts5 ./...     # Go 后端测试（Go 1.26，需 CGO）
+cd web && npm ci && npm test        # 前端测试（Node 22–24）
+cd web && npm run build             # 前端构建
+```
 
-微信扫码加入 NexusMail 交流群（二维码每周更新）：
+## 许可证与来源
 
-<p><img src="https://nexusmail.cn/img/wechat-group.jpg" width="240" alt="NexusMail 微信交流群"></p>
-
-## 致谢
-
-感谢 [LINUX DO](https://linux.do) 社区。
+- 上游项目：[Aho1ic/nexusmail-app](https://github.com/Aho1ic/nexusmail-app)
+- 许可证：[FSL-1.1-ALv2](LICENSE.md)（Functional Source License）。本仓库保留上游版权与许可证声明，允许阅读、修改与自托管使用，禁止用于与 NexusMail 竞争的产品或服务；各版本发布满两年后转为 Apache-2.0。“NexusMail”名称与图标不在授权范围内。
