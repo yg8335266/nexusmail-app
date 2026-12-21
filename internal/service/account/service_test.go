@@ -49,6 +49,10 @@ func (f *fakeStore) UpdateAccountSecret(_ context.Context, id int64, ciphertext 
 	f.secretID, f.secret = id, ciphertext
 	return nil
 }
+func (f *fakeStore) UpdateAccountDisplayName(_ context.Context, id int64, displayName string) error {
+	f.account.DisplayName = displayName
+	return nil
+}
 func (f *fakeStore) DeleteAccount(_ context.Context, id int64) error {
 	f.deletes++
 	f.deletedID = id

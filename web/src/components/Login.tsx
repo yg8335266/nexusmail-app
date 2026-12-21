@@ -42,7 +42,7 @@ export function Login({ onAuthenticated, logoutOutcome = null }: { onAuthenticat
       onAuthenticated()
     } catch (err) { setError(messageOf(err)) } finally { setBusy(false) }
   }
-  return <main className="app-stage relative grid min-h-screen place-items-center overflow-hidden text-ink">
+  return <main className="app-stage relative grid min-h-[100dvh] place-items-center overflow-hidden text-ink">
     <div aria-hidden className="pointer-events-none absolute -right-24 -top-32 h-96 w-96 rounded-full bg-sage opacity-80 blur-3xl" />
     <div aria-hidden className="pointer-events-none absolute -bottom-36 -left-24 h-96 w-96 rounded-full bg-coral/25 blur-3xl" />
     <form onSubmit={submit} className="relative w-[min(92vw,420px)] rounded-shell border border-white/60 bg-white/70 p-9 shadow-stage backdrop-blur-2xl">

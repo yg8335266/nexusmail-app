@@ -175,6 +175,37 @@ func (s *Server) listAccounts(c *gin.Context) {
 	c.JSON(200, gin.H{"items": items})
 }
 
+func (s *Server) updateAccount(c *gin.Context) {
+	id, ok := idParam(c, "id")
+	if !ok {
+		return
+	}
+	var input struct {
+		DisplayName *string `json:"display_name"`
+		Auth        *struct {
+			Password *string `json:"password"`
+		} `json:"auth"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		fail(c, 400, "invalid_request", err.Error(), nil)
+		return
+	}
+	var password *string
+	if input.Auth != nil {
+		password = input.Auth.Password
+	}
+	account, secretChanged, err := s.accounts.Update(c.Request.Context(), id, input.DisplayName, password)
+	if err != nil {
+		writeError(c, err)
+		return
+	}
+	if secretChanged {
+		s.sync.StopAccount(id)
+		s.sync.StartAccount(s.appCtx, account)
+	}
+	c.JSON(http.StatusOK, account)
+}
+
 func (s *Server) deleteAccount(c *gin.Context) {
 	id, ok := idParam(c, "id")
 	if !ok {

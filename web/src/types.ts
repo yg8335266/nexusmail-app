@@ -1,5 +1,5 @@
 export type Account = {
-  id: number; email: string; display_name: string; provider: string; status: string;
+  id: number; email: string; display_name: string; provider: string; auth_type?: string; status: string;
   last_error?: string; last_connected_at?: number;
 }
 export type Mailbox = {

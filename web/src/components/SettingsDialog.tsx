@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AtSign, Bell, Image, Keyboard, KeyRound, LogOut, Plus, Trash2, X } from 'lucide-react'
+import { AtSign, Bell, Image, Keyboard, KeyRound, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { Dialog } from './shared'
 import { OAuthClientForm } from './OAuthClientForm'
 import { providerLabel } from './providers'
@@ -9,16 +9,53 @@ import { APIError, api } from '../lib/api'
 import { notificationPermission, requestNotificationPermission, signatureLimit, tagLimit, type Preferences } from '../lib/preferences'
 import type { Account, OAuthClientStatus } from '../types'
 
-type Props = { preferences: Preferences; accounts: Account[]; onChange: (patch: Partial<Preferences>) => void; onClose: () => void; onAddAccount: () => void; onDeleted: (id: number) => void; onLogout: () => void }
+type Props = { preferences: Preferences; accounts: Account[]; onChange: (patch: Partial<Preferences>) => void; onClose: () => void; onAddAccount: () => void; onUpdated?: (account: Account) => void; onDeleted: (id: number) => void; onLogout: () => void }
 
-export function SettingsDialog({ preferences, accounts, onChange, onClose, onAddAccount, onDeleted, onLogout }: Props) {
+export function SettingsDialog({ preferences, accounts, onChange, onClose, onAddAccount, onUpdated, onDeleted, onLogout }: Props) {
   const [permission, setPermission] = useState(notificationPermission)
   const [asking, setAsking] = useState(false)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editPassword, setEditPassword] = useState('')
+  const [savingAccount, setSavingAccount] = useState<number | null>(null)
+  const [editError, setEditError] = useState('')
   // Deletion is irreversible and takes the account's stored mail with it, so it is
   // confirmed in place and the row names what is about to go.
   const [confirming, setConfirming] = useState<number | null>(null)
   const [deleting, setDeleting] = useState<number | null>(null)
   const [deleteError, setDeleteError] = useState('')
+  function startEdit(account: Account) {
+    setConfirming(null)
+    setDeleteError('')
+    setEditing(account.id)
+    setEditName(account.display_name)
+    setEditPassword('')
+    setEditError('')
+  }
+  function isPasswordAccount(account: Account) {
+    if (account.auth_type) return account.auth_type === 'password'
+    return account.provider !== 'gmail' && account.provider !== 'outlook'
+  }
+  async function saveAccount(account: Account) {
+    setSavingAccount(account.id)
+    setEditError('')
+    try {
+      const payload: { display_name?: string; auth?: { password?: string } } = {
+        display_name: editName.trim(),
+      }
+      if (isPasswordAccount(account) && editPassword.trim() !== '') {
+        payload.auth = { password: editPassword }
+      }
+      const updated = await api.updateAccount(account.id, payload)
+      setEditing(null)
+      setEditPassword('')
+      onUpdated?.(updated)
+    } catch (err) {
+      setEditError(messageOf(err))
+    } finally {
+      setSavingAccount(null)
+    }
+  }
   async function askPermission() { setAsking(true); try { setPermission(await requestNotificationPermission()) } finally { setAsking(false) } }
   function setAccountColor(accountID: number, hex: string | null) {
     const next = { ...preferences.accountColors }
@@ -93,6 +130,21 @@ export function SettingsDialog({ preferences, accounts, onChange, onClose, onAdd
               <textarea value={preferences.signatures[String(account.id)] ?? ''} maxLength={signatureLimit} onChange={event => setAccountText('signatures', account.id, event.target.value)} rows={3} placeholder="写邮件、回复和转发时自动附在正文下方" aria-label={`${account.display_name || account.email} 的签名`} className="mt-1.5 w-full resize-y rounded-xl border border-black/10 bg-white px-2.5 py-1.5 text-xs leading-5 outline-none focus:border-pine/30" />
             </label>
             {account.last_error && <p className="mt-2 break-words rounded-xl bg-red-50 px-2.5 py-2 text-[11px] leading-4 text-red-700" role="alert">{account.last_error}</p>}
+            {editing === account.id && <div className="mt-2.5 rounded-xl border border-pine/15 bg-white p-3">
+              <label className="block">
+                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-black/40">显示名称</span>
+                <input value={editName} onChange={event => setEditName(event.target.value)} placeholder={account.email} aria-label={`${account.email} 的显示名称`} className="mt-1.5 w-full rounded-xl border border-black/10 bg-white px-2.5 py-2 text-xs outline-none focus:border-pine/30" />
+              </label>
+              {isPasswordAccount(account) && <label className="mt-2.5 block">
+                <span className="text-[10px] font-bold uppercase tracking-[.18em] text-black/40">新授权码 / 密码</span>
+                <input type="password" value={editPassword} onChange={event => setEditPassword(event.target.value)} placeholder="留空则保持不变" autoComplete="new-password" aria-label={`${account.email} 的新授权码`} className="mt-1.5 w-full rounded-xl border border-black/10 bg-white px-2.5 py-2 text-xs outline-none focus:border-pine/30" />
+              </label>}
+              {editError && <p className="mt-2 break-words text-[11px] leading-4 text-red-700" role="alert">{editError}</p>}
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => saveAccount(account)} disabled={savingAccount === account.id} className="rounded-full bg-pine px-3.5 py-1.5 text-[11px] font-semibold text-white disabled:opacity-60">{savingAccount === account.id ? '保存中…' : '保存修改'}</button>
+                <button type="button" onClick={() => { setEditing(null); setEditError(''); setEditPassword('') }} disabled={savingAccount === account.id} className="rounded-full bg-black/[.05] px-3.5 py-1.5 text-[11px] font-semibold text-black/60">取消</button>
+              </div>
+            </div>}
             {confirming === account.id
               ? <div className="mt-2.5 rounded-xl bg-red-50 p-3">
                   <p className="text-[11px] leading-5 text-red-800">确认删除账户「{account.display_name || account.email}」（{account.email}）？该账户在本地保存的邮件、文件夹与草稿会一并删除，无法恢复。远端邮箱本身不受影响。</p>
@@ -102,7 +154,10 @@ export function SettingsDialog({ preferences, accounts, onChange, onClose, onAdd
                   </div>
                   {deleteError && <p className="mt-2 break-words text-[11px] leading-4 text-red-700" role="alert">{deleteError}</p>}
                 </div>
-              : <button onClick={() => { setConfirming(account.id); setDeleteError('') }} aria-label={`删除账户 ${account.display_name || account.email}`} className="mt-2.5 flex items-center gap-1.5 text-[11px] font-semibold text-red-600 hover:text-red-700"><Trash2 size={13} />删除账户</button>}
+              : <div className="mt-2.5 flex items-center gap-4">
+                  <button type="button" onClick={() => startEdit(account)} aria-label={`编辑账户 ${account.display_name || account.email}`} className="flex items-center gap-1.5 text-[11px] font-semibold text-pine hover:text-pine/80"><Pencil size={13} />编辑账户</button>
+                  <button type="button" onClick={() => { setEditing(null); setEditError(''); setConfirming(account.id); setDeleteError('') }} aria-label={`删除账户 ${account.display_name || account.email}`} className="flex items-center gap-1.5 text-[11px] font-semibold text-red-600 hover:text-red-700"><Trash2 size={13} />删除账户</button>
+                </div>}
           </div>)}
           <button onClick={onAddAccount} className="button-secondary w-full justify-center"><Plus size={15} />连接邮箱</button>
         </SettingsSection>

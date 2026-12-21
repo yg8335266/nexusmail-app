@@ -665,7 +665,7 @@ function MailboxApp({ onLogout }: { onLogout: (outcome: LogoutOutcome) => void }
     {showAccounts && <AccountDialog onClose={() => setShowAccounts(false)} onCreated={() => { setShowAccounts(false); loadAccounts() }} />}
     {showOutbox && <OutboxDialog onClose={() => setShowOutbox(false)} onEdit={draft => { setShowOutbox(false); compose(draft) }} />}
     {showComposer && <Composer accounts={accounts} replyTo={composerDraft ? null : composeSource?.message ?? null} mode={composeSource?.mode} sourceAttachments={composeSource?.attachments} signatures={preferences.signatures} initialDraft={composerDraft} onClose={() => setShowComposer(false)} onSent={() => { setShowComposer(false); refresh() }} />}
-    {showSettings && <SettingsDialog preferences={preferences} accounts={accounts} onChange={updatePreferences} onClose={() => setShowSettings(false)} onAddAccount={() => { setShowSettings(false); setShowAccounts(true) }} onDeleted={forgetAccount} onLogout={logout} />}
+    {showSettings && <SettingsDialog preferences={preferences} accounts={accounts} onChange={updatePreferences} onClose={() => setShowSettings(false)} onAddAccount={() => { setShowSettings(false); setShowAccounts(true) }} onUpdated={updated => setAccounts(current => current.map(item => item.id === updated.id ? updated : item))} onDeleted={forgetAccount} onLogout={logout} />}
     {toast && <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-pine px-5 py-2.5 text-xs font-semibold text-white shadow-lift-4">{toast}</div>}
   </div>
 }

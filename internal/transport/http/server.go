@@ -164,6 +164,7 @@ func (s *Server) routes() *gin.Engine {
 	protected.DELETE("/auth/session", s.deleteSession)
 	protected.POST("/accounts", s.createAccount)
 	protected.GET("/accounts", s.listAccounts)
+	protected.PATCH("/accounts/:id", s.updateAccount)
 	protected.GET("/accounts/:id/mailboxes", s.listMailboxes)
 	protected.DELETE("/accounts/:id", s.deleteAccount)
 	protected.GET("/oauth/clients", s.listOAuthClients)

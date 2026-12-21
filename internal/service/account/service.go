@@ -25,6 +25,7 @@ type Store interface {
 	GetAccount(context.Context, int64) (domain.Account, error)
 	ListAccounts(context.Context) ([]domain.Account, error)
 	UpdateAccountSecret(context.Context, int64, []byte) error
+	UpdateAccountDisplayName(context.Context, int64, string) error
 	DeleteAccount(context.Context, int64) error
 }
 
@@ -133,6 +134,43 @@ func (s *Service) UpdateRefreshToken(ctx context.Context, accountID int64, refre
 		return err
 	}
 	return s.repo.UpdateAccountSecret(ctx, accountID, ciphertext)
+}
+
+// Update edits an account's display name and/or password authorization code.
+// It returns true when the stored credential changed so the caller can restart
+// the account's sync loop with the new secret.
+func (s *Service) Update(ctx context.Context, id int64, displayName *string, password *string) (domain.Account, bool, error) {
+	account, err := s.repo.GetAccount(ctx, id)
+	if err != nil {
+		return domain.Account{}, false, err
+	}
+	if displayName == nil && (password == nil || *password == "") {
+		return domain.Account{}, false, ports.Invalidf("nothing to update")
+	}
+	if displayName != nil {
+		name := strings.TrimSpace(*displayName)
+		if err := s.repo.UpdateAccountDisplayName(ctx, id, name); err != nil {
+			return domain.Account{}, false, err
+		}
+		account.DisplayName = name
+	}
+	secretChanged := false
+	if password != nil && *password != "" {
+		if account.AuthType != "password" {
+			return domain.Account{}, false, ports.Invalidf("OAuth accounts cannot use a password")
+		}
+		ciphertext, err := s.seal(Credential{Password: *password})
+		if err != nil {
+			return domain.Account{}, false, err
+		}
+		if err := s.repo.UpdateAccountSecret(ctx, id, ciphertext); err != nil {
+			return domain.Account{}, false, err
+		}
+		account.SecretCiphertext = ciphertext
+		secretChanged = true
+	}
+	account.UpdatedAt = time.Now().UnixMilli()
+	return account, secretChanged, nil
 }
 
 func (s *Service) Delete(ctx context.Context, id int64) error {

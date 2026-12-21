@@ -417,6 +417,15 @@ func (s *Store) UpdateAccountSecret(ctx context.Context, id int64, secret []byte
 	}).Error
 }
 
+// UpdateAccountDisplayName replaces only the user-visible label of an account.
+func (s *Store) UpdateAccountDisplayName(ctx context.Context, id int64, displayName string) error {
+	s.writeMu.Lock()
+	defer s.writeMu.Unlock()
+	return s.db.WithContext(ctx).Model(&domain.Account{}).Where("id = ?", id).Updates(map[string]any{
+		"display_name": displayName, "updated_at": time.Now().UnixMilli(),
+	}).Error
+}
+
 // DeleteAccount removes the account row only. Its mailboxes, messages, drafts
 // and mailbox mappings go with it through the ON DELETE CASCADE chain in
 // 000001_init, which configure enables with PRAGMA foreign_keys=ON — deleting

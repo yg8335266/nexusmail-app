@@ -83,6 +83,7 @@ type AccountRepo interface {
 	// token an OAuth provider rotates on every exchange is stored this way, so
 	// the next process start reuses the current token rather than the consumed one.
 	UpdateAccountSecret(context.Context, int64, []byte) error
+	UpdateAccountDisplayName(context.Context, int64, string) error
 	// DeleteAccount removes an account and, through the schema's cascades, its
 	// mailboxes, messages and drafts.
 	DeleteAccount(context.Context, int64) error
