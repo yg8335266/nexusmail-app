@@ -374,7 +374,6 @@ func TestInboundSenderFallsBackToTheEnvelope(t *testing.T) {
 func TestPinnedMailboxKeepsOldMessagesAndUnpinResetsDefaultTTL(t *testing.T) {
 	repo, blobStore, _, pub := setupTestServices(t)
 	ctx := context.Background()
-	now := time.Now().UnixMilli()
 
 	dom := domain.TempDomain{
 		Domain:         "pin.test",
@@ -388,7 +387,11 @@ func TestPinnedMailboxKeepsOldMessagesAndUnpinResetsDefaultTTL(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	svc := NewService(repo, repo, pub, Config{DefaultTTL: 30 * time.Minute, ExtendStep: 30 * time.Minute, MaxLifetime: 24 * time.Hour})
+	svc := NewService(repo, repo, pub, ServiceConfig{
+		DefaultTTL:  30 * time.Minute,
+		ExtendStep:  30 * time.Minute,
+		MaxLifetime: 24 * time.Hour,
+	})
 	pinned := true
 	mb, err := svc.CreateMailbox(ctx, CreateMailboxInput{DomainID: &dom.ID, LocalPart: "keep", Pinned: &pinned})
 	if err != nil {
@@ -397,15 +400,16 @@ func TestPinnedMailboxKeepsOldMessagesAndUnpinResetsDefaultTTL(t *testing.T) {
 
 	pipe := NewInboundPipe(repo, repo, repo, repo, blobStore, pub, nil, 10<<20, "test-instance", 30*time.Minute)
 	raw := "From: alice@example.com\r\nTo: keep@pin.test\r\nSubject: Old mail\r\n\r\nhello\r\n"
-	results, err := pipe.Accept(ctx, InboundEnvelope{From: "alice@example.com", To: []string{mb.Address}, Ingress: "webhook", ReceivedAt: now - 365*24*time.Hour.Milliseconds()}, strings.NewReader(raw))
+	results, err := pipe.Accept(ctx, InboundEnvelope{From: "alice@example.com", To: []string{mb.Address}, Ingress: "webhook"}, strings.NewReader(raw))
 	if err != nil || len(results) != 1 {
 		t.Fatalf("Accept: %v %+v", err, results)
 	}
 
-	cleaner := NewCleaner(repo, repo, nil, repo, pub, 10*time.Millisecond, 30*24*time.Hour)
+	// Even with a 1ms retention window, pinned mailboxes must keep messages forever.
+	time.Sleep(5 * time.Millisecond)
+	cleaner := NewCleaner(repo, repo, nil, repo, pub, 10*time.Millisecond, time.Millisecond)
 	cleaner.Tick(ctx)
 
-	// Pinned mailbox and its year-old message must still exist.
 	if _, err := repo.GetTempMessage(ctx, results[0].MessageID); err != nil {
 		t.Fatalf("expected pinned mailbox message to be retained forever, got err %v", err)
 	}
