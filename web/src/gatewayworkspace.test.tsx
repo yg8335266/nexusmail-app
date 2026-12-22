@@ -90,14 +90,21 @@ describe('older temporary mail', () => {
 
 describe('pinned mailboxes from the server', () => {
   for (const [shape, extra] of [['expires_at omitted', { expires_at: undefined }], ['expires_at: null', { expires_at: null }]] as const) {
-    it(`unpins a pinned mailbox delivered with ${shape}`, async () => {
+    it(`asks confirmation before unpinning a pinned mailbox delivered with ${shape}`, async () => {
       const pinned = mailbox(1, 'keep@t.example', extra)
       if (shape === 'expires_at omitted') delete (pinned as Record<string, unknown>).expires_at
       mailboxes = [pinned]
       handler = (url, method) => (url === '/api/v1/gateway/mailboxes/1' && method === 'PATCH' ? json(pinned) : undefined)
       render(<GatewayWorkspace />)
 
-      fireEvent.click(await screen.findByRole('button', { name: '取消长期保留' }))
+      fireEvent.click(await screen.findByRole('button', { name: '取消固定' }))
+      expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: '保持固定' }))
+      expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: '取消固定' }))
+      fireEvent.click(screen.getByRole('button', { name: '确认取消固定' }))
 
       await waitFor(() => expect(calls.filter(call => call.method === 'PATCH')).toHaveLength(1))
       expect(calls.find(call => call.method === 'PATCH')?.body).toEqual({ pinned: false })

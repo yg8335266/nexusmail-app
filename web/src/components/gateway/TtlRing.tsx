@@ -16,7 +16,7 @@ export function TtlRing({
       <div
         className="flex items-center justify-center rounded-full border border-pine/20 bg-sage/40 text-pine"
         style={{ width: size, height: size }}
-        title="长期保留 (无到期时间)"
+        title="已固定（邮箱与邮件永久保留）"
       >
         <span className="font-serif text-lg font-bold">∞</span>
       </div>

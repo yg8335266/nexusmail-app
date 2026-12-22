@@ -396,10 +396,10 @@ describe('TempMailboxCard', () => {
       />
     )
     expect(screen.getByText('test-temp@example.com')).toBeInTheDocument()
-    const pinBtn = screen.getByRole('button', { name: '设为长期保留' })
+    const pinBtn = screen.getByRole('button', { name: '固定邮箱' })
     expect(pinBtn).toBeInTheDocument()
     fireEvent.click(pinBtn)
-    expect(onTogglePin).toHaveBeenCalledWith(1, false, expect.any(Number))
+    expect(onTogglePin).toHaveBeenCalledWith(1, false)
   })
 
   // A pinned mailbox has no expiry. The server now sends that as an explicit null,
@@ -425,11 +425,16 @@ describe('TempMailboxCard', () => {
         />
       )
       expect(screen.getByText('∞')).toBeInTheDocument()
-      expect(screen.getByText('长期有效')).toBeInTheDocument()
+      expect(screen.getByText('永久保留')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '点击延长有效时间 30 分钟' })).not.toBeInTheDocument()
-      const unpinBtn = screen.getByRole('button', { name: '取消长期保留' })
+      const unpinBtn = screen.getByRole('button', { name: '取消固定' })
       fireEvent.click(unpinBtn)
-      expect(onTogglePin).toHaveBeenCalledWith(1, true, undefined)
+      expect(onTogglePin).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: '保持固定' }))
+      expect(onTogglePin).not.toHaveBeenCalled()
+      fireEvent.click(unpinBtn)
+      fireEvent.click(screen.getByRole('button', { name: '确认取消固定' }))
+      expect(onTogglePin).toHaveBeenCalledWith(1, true)
     })
   }
 })

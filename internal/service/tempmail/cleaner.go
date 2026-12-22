@@ -96,23 +96,10 @@ func (c *Cleaner) Tick(ctx context.Context) {
 		}
 	}
 
-	// 3. Delete messages from permanent/pinned mailboxes older than retention
-	if c.messageRepo != nil {
-		retentionCutoff := now - c.retention.Milliseconds()
-		for batch := 0; batch < 10; batch++ {
-			if ctx.Err() != nil {
-				return
-			}
-			n, err := c.messageRepo.DeleteExpiredTempMessages(ctx, retentionCutoff, 200)
-			if err != nil {
-				slog.Warn("cleaner: delete expired retention messages failed", "err", err)
-				break
-			}
-			if n == 0 {
-				break
-			}
-		}
-	}
+	// 3. Pinned/permanent mailboxes (expires_at IS NULL) keep their messages indefinitely.
+	// Unpinned mailboxes expire in step 1 and cascade-delete their messages.
+	_ = c.messageRepo
+	_ = c.retention
 
 	// 4. Delete system logs older than 7 days
 	if c.logRepo != nil {

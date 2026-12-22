@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 import { Copy, Plus, Share2, Trash2, Pin, PinOff } from 'lucide-react'
 import { copyText } from '../../lib/notifications'
 import { useCountdown } from '../../hooks/useCountdown'
@@ -7,7 +7,7 @@ import type { TempMailboxSummary } from '../../types'
 interface TempMailboxCardProps {
   summary: TempMailboxSummary
   onExtend: (id: number) => void
-  onTogglePin: (id: number, currentPinned: boolean, remainingSeconds?: number) => void
+  onTogglePin: (id: number, currentPinned: boolean) => void
   onDelete: (id: number) => void
   onShare: (id: number) => void
   onNotice: (text: string) => void
@@ -23,11 +23,7 @@ export function TempMailboxCard({
 }: TempMailboxCardProps) {
   const { mailbox } = summary
   const countdown = useCountdown(mailbox.expires_at)
-  const lastRemainingSecondsRef = useRef<number | null>(null)
-
-  if (countdown.remainingSeconds !== null && countdown.remainingSeconds > 0) {
-    lastRemainingSecondsRef.current = countdown.remainingSeconds
-  }
+  const [confirmingUnpin, setConfirmingUnpin] = useState(false)
 
   async function handleCopy() {
     const ok = await copyText(mailbox.address)
@@ -41,8 +37,17 @@ export function TempMailboxCard({
   const isPinned = countdown.isPinned
 
   function handleTogglePinClick() {
-    const resumeSeconds = isPinned ? (lastRemainingSecondsRef.current ?? undefined) : (countdown.remainingSeconds ?? undefined)
-    onTogglePin(mailbox.id, isPinned, resumeSeconds)
+    if (isPinned) {
+      setConfirmingUnpin(true)
+      return
+    }
+    setConfirmingUnpin(false)
+    onTogglePin(mailbox.id, false)
+  }
+
+  function handleConfirmUnpin() {
+    setConfirmingUnpin(false)
+    onTogglePin(mailbox.id, true)
   }
   return (
     <div className="card-lift rounded-panel border border-black/10 bg-white p-4 shadow-glass-high sm:p-5">
@@ -72,8 +77,8 @@ export function TempMailboxCard({
               ? 'text-pine hover:text-pine/80'
               : 'text-black/30 hover:text-pine'
           }`}
-          title={isPinned ? '取消长期保留（恢复倒计时）' : '设为长期保留邮箱'}
-          aria-label={isPinned ? '取消长期保留' : '设为长期保留'}
+          title={isPinned ? '取消固定（恢复默认期限）' : '固定邮箱（地址与邮件永久保留）'}
+          aria-label={isPinned ? '取消固定' : '固定邮箱'}
         >
           {isPinned ? <PinOff size={16} /> : <Pin size={16} />}
         </button>
@@ -104,10 +109,10 @@ export function TempMailboxCard({
             {isPinned ? (
               <div
                 className="inline-flex items-center gap-1 rounded-full border border-pine/20 bg-pine/10 px-2 py-0.5 font-mono text-xs font-bold text-pine select-none shadow-xs"
-                title="已长期保留（有效时间无限）"
+                title="已固定（邮箱与邮件永久保留）"
               >
                 <span className="text-xs leading-none font-sans font-bold">∞</span>
-                <span className="text-[10px] font-sans font-medium">长期有效</span>
+                <span className="text-[10px] font-sans font-medium">永久保留</span>
               </div>
             ) : (
               <button
@@ -152,6 +157,28 @@ export function TempMailboxCard({
           </button>
         </div>
       </div>
+
+      {confirmingUnpin && isPinned && (
+        <div role="alert" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-950">
+          <p>取消固定后将恢复默认期限（30 分钟），到期后此邮箱及其全部邮件会被清空。</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              onClick={handleConfirmUnpin}
+              className="rounded-full bg-amber-600 px-3 py-1 font-semibold text-white transition hover:bg-amber-700 active:scale-95"
+            >
+              确认取消固定
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmingUnpin(false)}
+              className="rounded-full bg-white px-3 py-1 font-semibold text-black/60 transition hover:bg-black/5 active:scale-95"
+            >
+              保持固定
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

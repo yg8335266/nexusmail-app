@@ -370,3 +370,59 @@ func TestInboundSenderFallsBackToTheEnvelope(t *testing.T) {
 		t.Fatalf("sender = %q, want the envelope sender when From cannot be parsed", stored.Sender)
 	}
 }
+
+func TestPinnedMailboxKeepsOldMessagesAndUnpinResetsDefaultTTL(t *testing.T) {
+	repo, blobStore, _, pub := setupTestServices(t)
+	ctx := context.Background()
+	now := time.Now().UnixMilli()
+
+	dom := domain.TempDomain{
+		Domain:         "pin.test",
+		BaseDomain:     "pin.test",
+		Kind:           "exact",
+		Ingress:        "direct",
+		Status:         "active",
+		SupportsSingle: true,
+	}
+	if err := repo.CreateTempDomain(ctx, &dom); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewService(repo, repo, pub, Config{DefaultTTL: 30 * time.Minute, ExtendStep: 30 * time.Minute, MaxLifetime: 24 * time.Hour})
+	pinned := true
+	mb, err := svc.CreateMailbox(ctx, CreateMailboxInput{DomainID: &dom.ID, LocalPart: "keep", Pinned: &pinned})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pipe := NewInboundPipe(repo, repo, repo, repo, blobStore, pub, nil, 10<<20, "test-instance", 30*time.Minute)
+	raw := "From: alice@example.com\r\nTo: keep@pin.test\r\nSubject: Old mail\r\n\r\nhello\r\n"
+	results, err := pipe.Accept(ctx, InboundEnvelope{From: "alice@example.com", To: []string{mb.Address}, Ingress: "webhook", ReceivedAt: now - 365*24*time.Hour.Milliseconds()}, strings.NewReader(raw))
+	if err != nil || len(results) != 1 {
+		t.Fatalf("Accept: %v %+v", err, results)
+	}
+
+	cleaner := NewCleaner(repo, repo, nil, repo, pub, 10*time.Millisecond, 30*24*time.Hour)
+	cleaner.Tick(ctx)
+
+	// Pinned mailbox and its year-old message must still exist.
+	if _, err := repo.GetTempMessage(ctx, results[0].MessageID); err != nil {
+		t.Fatalf("expected pinned mailbox message to be retained forever, got err %v", err)
+	}
+
+	// Unpinning must ignore RemainingSeconds and reset expiry to DefaultTTL (30m) from now.
+	unpinned := false
+	short := int64(60)
+	before := time.Now().UnixMilli()
+	updated, err := svc.UpdateMailbox(ctx, mb.ID, UpdateMailboxInput{Pinned: &unpinned, RemainingSeconds: &short})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.ExpiresAt == nil {
+		t.Fatal("expected unpinned mailbox to have expires_at set")
+	}
+	minExpected := before + (29 * time.Minute).Milliseconds()
+	if *updated.ExpiresAt < minExpected {
+		t.Fatalf("expires_at = %d, want >= %d (default 30m TTL, ignoring remaining_seconds)", *updated.ExpiresAt, minExpected)
+	}
+}

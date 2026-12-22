@@ -298,14 +298,13 @@ export default function GatewayWorkspace() {
     }
   }
 
-  async function handleTogglePin(id: number, currentPinned: boolean, remainingSeconds?: number) {
+  async function handleTogglePin(id: number, currentPinned: boolean) {
     try {
       await api.patchGatewayMailbox(id, {
         pinned: !currentPinned,
-        remaining_seconds: remainingSeconds,
       })
       loadMailboxes()
-      announce(!currentPinned ? '邮箱已设为长期保留' : '邮箱已恢复倒计时')
+      announce(!currentPinned ? '邮箱已固定（地址与邮件永久保留）' : '已取消固定，恢复默认期限（30 分钟）')
     } catch {
       announce('操作失败')
     }

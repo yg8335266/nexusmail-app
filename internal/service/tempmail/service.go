@@ -256,9 +256,11 @@ func (s *Service) UpdateMailbox(ctx context.Context, id int64, input UpdateMailb
 		Pinned: input.Pinned,
 	}
 	if input.Pinned != nil && !*input.Pinned {
+		// Unpinning always restores the mailbox to the configured default TTL from now,
+		// regardless of any previously cached remaining time on the client.
 		ttl := s.cfg.DefaultTTL
-		if input.RemainingSeconds != nil && *input.RemainingSeconds > 0 {
-			ttl = time.Duration(*input.RemainingSeconds) * time.Second
+		if ttl <= 0 {
+			ttl = 30 * time.Minute
 		}
 		exp := time.Now().Add(ttl).UnixMilli()
 		patch.ExpiresAt = &exp

@@ -164,7 +164,7 @@ export function CreateMailboxDialog({ domains, onClose, onCreate }: CreateMailbo
                 onChange={e => setPinned(e.target.checked)}
                 className="rounded text-pine"
               />
-              <span>长期保留 (不设过期时间)</span>
+              <span>固定邮箱（地址与邮件永久保留）</span>
             </label>
           </div>
 
